@@ -11,6 +11,6 @@
     "test:unit": "node --test test/migrations.test.js test/server.test.js"
   },
   "devDependencies": {
-    "playwright": "1.65.2"
+    "playwright": "1.66.0"
   }
 }
