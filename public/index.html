@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CW trainer</title>
+<meta name="claude:search" content="A CW (Morse code) trainer using the Koch method with Farnsworth spacing and an instant character recognition drill. You hear characters as audio tones, copy groups of letters or answer single characters, and unlock a new letter at 90% accuracy. Looks like an engineering tool: deep teal theme, hard edges, monospace readouts and a dark oscilloscope with a graticule and a yellow trace of the keyed signal, plus segmented controls, steppers and a settings panel. Also known as a CW trainer, Koch trainer or ham radio Morse practice.">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eef0,#071a20);--card:light-dark(#f7f9fa,#0c252d);--fill:light-dark(#dde5e8,#123440);--sep:light-dark(#b9c6cb,#1f4652);
+--ink:light-dark(#0a1a1f,#e6f0f1);--mute:light-dark(#4f666d,#86a7ad);--tint:light-dark(#0a6470,#ffd60a);--onTint:light-dark(#fff,#1c1600);
+--red:light-dark(#c8102e,#ff5c57);--green:light-dark(#1d7a3a,#3ddc84);--scope:#04131a;--trace:#ffd60a;--grid:#163a44;--axis:#2a5866}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+main{max-width:860px;margin:0 auto;padding:12px max(16px,3vw) 40px}
+.mono,.res,.chars button,.k,input.copy,textarea,.scope,h1,.val,.cap,.ro,progress+span,.bar .n,.stat b,footer{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin:4px 0 12px;padding-bottom:12px;border-bottom:1px solid var(--sep)}
+h1{font-size:20px;font-weight:700;line-height:1.1;margin:0 auto 0 0}
+h1::before{content:"";display:inline-block;width:10px;height:10px;background:var(--tint);margin-right:10px;vertical-align:1px}
+h2{font-size:15px;font-weight:600;margin:0 0 8px}
+.cap{font-size:12px;color:var(--mute);margin:18px 0 6px}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:40px;padding:0 14px;border:1px solid var(--sep);border-radius:3px;background:var(--card);color:var(--ink);font-weight:600;cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:active{background:var(--fill)}
+button.pri{background:var(--tint);color:var(--onTint);border-color:var(--tint)}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:2px solid var(--tint);outline-offset:1px}
+.seg{display:flex;border:1px solid var(--sep);border-radius:3px;overflow:hidden}
+.seg button{flex:1 1 0;min-height:36px;border:0;border-radius:0;background:var(--card);color:var(--mute);font-weight:500;padding:0 14px;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--sep)}
+.seg button[aria-current=page],.seg button[aria-selected=true]{background:var(--ink);color:var(--bg);font-weight:600}
+#gear{width:40px;padding:0;display:grid;place-items:center}
+.scope{position:relative;height:clamp(170px,30vw,230px);background:var(--scope);color:var(--trace);border:1px solid var(--axis);border-radius:2px;overflow:hidden}
+.scope canvas{position:absolute;inset:0;width:100%;height:100%}
+.ro{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:0;font-size:12px;color:#8fb3b8;background:#04131acc;border-top:1px solid var(--axis);pointer-events:none}
+.ro>span{padding:3px 10px;border-right:1px solid var(--axis)}
+.ro b{color:#e6f0f1;font-weight:600}
+.big{position:absolute;right:14px;top:8px;font-size:clamp(40px,8vw,56px);line-height:1;font-weight:700;pointer-events:none}
+.pat{position:absolute;left:12px;top:10px;font-size:20px;font-weight:700;letter-spacing:.15em;color:#e6f0f1;pointer-events:none}
+#modes{margin-top:12px}
+.list{background:var(--card);border:1px solid var(--sep);border-radius:3px}
+.list>*{display:flex;align-items:center;gap:12px;min-height:44px;padding:4px 12px}
+.list>*+*{border-top:1px solid var(--sep)}
+.list .lab{flex:1 1 auto}
+.num{width:3.6em;font:inherit;font-size:16px;text-align:right;background:none;border:0;border-bottom:1px dashed var(--sep);border-radius:0;padding:2px 2px;color:var(--ink);cursor:text}
+.num:hover{border-bottom-color:var(--mute)}
+.num:focus{outline:0;border-bottom:1px solid var(--tint);background:var(--fill)}
+.list .val{font-size:15px;font-variant-numeric:tabular-nums;min-width:6.5em;text-align:right}
+.dials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.dials>*+*{border-top:0}
+.dials>*:nth-child(n+3){border-top:1px solid var(--sep)}
+.dials>*:nth-child(even){border-left:1px solid var(--sep)}
+@media(max-width:620px){.dials{grid-template-columns:minmax(0,1fr)}.dials>*:nth-child(even){border-left:0}.dials>*+*{border-top:1px solid var(--sep)}}
+.step{display:flex;border:1px solid var(--sep);border-radius:3px;overflow:hidden}
+.step button{min-height:32px;width:40px;padding:0;border:0;border-radius:0;background:var(--fill);font-size:18px;font-weight:500}
+.step button+button{border-left:1px solid var(--sep)}
+.card{background:var(--card);border:1px solid var(--sep);border-radius:3px;padding:14px;margin-top:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input.copy{flex:1 1 220px;min-height:48px;border:1px solid var(--sep);border-radius:3px;background:var(--bg);padding:0 12px;font-size:22px;letter-spacing:.2em;text-transform:uppercase}
+input.copy:focus{border-color:var(--tint);outline:0}
+input.copy::placeholder{letter-spacing:0;text-transform:none;font-size:15px;color:var(--mute)}
+.res{font-size:22px;line-height:1.6;letter-spacing:.2em;min-height:1.6em;margin-top:8px;word-break:break-all}
+.res .bad{color:var(--red);text-decoration:line-through}
+.res .you{font-size:13px;letter-spacing:0;color:var(--mute)}
+.note{color:var(--mute);font-size:14px;margin:6px 0 0}
+.note.hi{color:var(--ink);font-weight:600}
+progress{flex:1 1 140px;height:6px;accent-color:var(--tint)}
+textarea{width:100%;min-height:84px;border:1px solid var(--sep);border-radius:3px;background:var(--bg);padding:10px 12px;font-size:16px;text-transform:uppercase;resize:vertical}
+input[type=range]{width:100%;accent-color:var(--tint);min-height:28px}
+.sw{appearance:none;width:44px;height:24px;border:1px solid var(--sep);border-radius:3px;background:var(--fill);position:relative;cursor:pointer;flex:none;margin:0}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:2px;background:var(--mute)}
+.sw:checked{background:var(--tint);border-color:var(--tint)}.sw:checked::after{transform:translateX(20px);background:var(--onTint)}
+.stat{display:flex;align-items:baseline;gap:8px}
+.stat b{font-size:44px;line-height:1;color:var(--tint)}
+.chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px;margin:10px 0}
+.chars button{min-height:38px;padding:0;font-size:15px}
+.chars button.new{background:var(--tint);color:var(--onTint);border-color:var(--tint)}
+.chars button.locked{opacity:.35;background:none}
+.bars{display:grid;gap:4px}
+.bar{display:grid;grid-template-columns:1.6em minmax(0,1fr) 7em;gap:10px;align-items:center;font-size:14px}
+.bar .t{height:10px;background:var(--fill)}
+.bar .t i{display:block;height:100%;background:var(--green)}
+.bar .t i.lo{background:var(--red)}
+.bar .k{font-weight:700}
+.bar .n{color:var(--mute);text-align:right;font-size:13px}
+.hist{display:flex;align-items:flex-end;gap:2px;height:80px;margin-top:8px;border-bottom:1px solid var(--sep);background:repeating-linear-gradient(to top,transparent 0 19px,var(--fill) 19px 20px)}
+.hist div{flex:1 1 0;background:var(--green);min-height:2px}
+.hist div.up{background:var(--tint)}
+.hist div.lo{background:var(--red)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}}
+.cols .card{margin-top:0}
+.dlg{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:9}
+[hidden]{display:none!important}
+.sheet{background:var(--bg);border:1px solid var(--sep);border-radius:3px;padding:14px;width:min(480px,100%);max-height:90vh;overflow:auto;display:grid;gap:10px}
+.sheet header{margin:0}
+.sheet h2{margin:0 auto 0 0}
+.sheet .list>label{display:grid;gap:0;padding:8px 12px}
+.sheet .list>label span{display:flex;justify-content:space-between}
+footer{margin-top:28px;padding-top:10px;border-top:1px solid var(--sep);color:var(--mute);font-size:12px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>CW trainer</h1>
+  <nav class="seg" aria-label="Views"><button data-v="practice" aria-current="page">Practice</button><button data-v="progress" aria-current="false">Progress</button></nav>
+  <button id="gear" aria-label="Settings" title="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+</header>
+
+<section id="v-practice">
+  <div class="scope" id="lcd">
+    <canvas id="cv"></canvas><i id="gridc" style="color:var(--grid);display:none"></i><i id="axisc" style="color:var(--axis);display:none"></i>
+    <div class="ro"><span><b id="ro1"></b></span><span>tone <b id="ro2"></b></span><span>lesson <b id="lvlF">2</b>/41</span><span>350 ms/div</span></div>
+    <div class="pat" id="pat"></div>
+    <div class="big" id="big"></div>
+  </div>
+
+  <div class="seg" id="modes" role="tablist">
+    <button role="tab" id="t-copy" aria-selected="true" data-m="copy">Copy groups</button>
+    <button role="tab" id="t-drill" aria-selected="false" data-m="drill">Drill</button>
+    <button role="tab" id="t-send" aria-selected="false" data-m="send">Play text</button>
+  </div>
+
+  <div class="card" id="m-copy">
+    <div class="row">
+      <button class="pri" id="cStart">Start session</button>
+      <button id="cReplay" disabled>Replay</button>
+      <progress id="cMeter" max="10" value="0"></progress>
+      <span class="note" style="margin:0" id="cCount">0 / 10</span>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <input class="copy" id="cIn" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type what you hear" aria-label="Your copy">
+      <button id="cCheck" disabled>Check</button>
+    </div>
+    <div class="res" id="cRes" aria-live="polite"></div>
+    <p class="note" id="cHint">Type as you hear and skip what you miss. Enter checks, Shift+Enter replays. Score 90% in a session to unlock the next character.</p>
+  </div>
+
+  <div class="card" id="m-drill" hidden>
+    <div class="row">
+      <button class="pri" id="dStart">Start drill</button>
+      <button id="dStop" disabled>Stop</button>
+      <span class="note" style="margin:0" id="dScore">Press the key for each character you hear.</span>
+    </div>
+    <div class="res" id="dRes" aria-live="polite"></div>
+    <p class="note">Answer within 1.5 seconds of the tone ending, or it counts as a miss even if right. This builds instant recognition.</p>
+  </div>
+
+  <div class="card" id="m-send" hidden>
+    <textarea id="sTxt" aria-label="Text to play">CQ CQ DE K1ABC K</textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="pri" id="sPlay">Play</button>
+      <button id="sStop">Stop</button>
+      <span class="note" style="margin:0">Letters, digits and . , ? / =</span>
+    </div>
+  </div>
+
+  <p class="cap">Sound</p>
+  <div class="list dials">
+    <div class="dial"><span class="lab">Character speed</span><span class="val"><input class="num" id="wpmL" type="text" inputmode="numeric" value="25" aria-label="Character speed in WPM" title="Click to type a value"> WPM</span><span class="step"><button data-k="wpm" data-d="-1" aria-label="Slower characters">−</button><button data-k="wpm" data-d="1" aria-label="Faster characters">+</button></span></div>
+    <div class="dial"><span class="lab">Effective speed</span><span class="val"><input class="num" id="effL" type="text" inputmode="numeric" value="12" aria-label="Effective speed in WPM" title="Click to type a value"> WPM</span><span class="step"><button data-k="eff" data-d="-1" aria-label="More spacing">−</button><button data-k="eff" data-d="1" aria-label="Less spacing">+</button></span></div>
+    <div class="dial"><span class="lab">Tone</span><span class="val"><input class="num" id="hzL" type="text" inputmode="numeric" value="600" aria-label="Tone in Hz" title="Click to type a value"> Hz</span><span class="step"><button data-k="hz" data-d="-1" aria-label="Lower tone">−</button><button data-k="hz" data-d="1" aria-label="Higher tone">+</button></span></div>
+    <div class="dial"><span class="lab">Volume</span><span class="val"><input class="num" id="volL" type="text" inputmode="numeric" value="60" aria-label="Volume in percent" title="Click to type a value">%</span><span class="step"><button data-k="vol" data-d="-1" aria-label="Quieter">−</button><button data-k="vol" data-d="1" aria-label="Louder">+</button></span></div>
+  </div>
+</section>
+
+<section id="v-progress" hidden>
+  <div class="cols">
+    <div class="card">
+      <h2>Lesson</h2>
+      <div class="stat"><b id="lvl">2</b><span class="note" style="margin:0">of 41 characters</span></div>
+      <p class="note" id="lvlNext"></p>
+      <div class="chars" id="chars"></div>
+      <p class="note" style="margin:0 0 12px">Tap a character to hear it. Your newest is highlighted.</p>
+      <div class="row">
+        <button id="lvDown">Back one</button>
+        <button id="lvUp">Skip ahead</button>
+        <button id="reset" style="color:var(--red)">Reset</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Accuracy</h2>
+      <div class="bars" id="bars"></div>
+      <h2 style="margin-top:22px">Sessions</h2>
+      <div class="hist" id="hist"></div>
+      <p class="note" id="histTxt"></p>
+      <p class="note" id="saveNote">Progress is saved in this browser.</p>
+    </div>
+  </div>
+</section>
+
+<footer>Koch order: LCWO · Farnsworth timing: ARRL · speed guidance: CWops · Esc stops audio</footer>
+</main>
+
+<div class="dlg" id="setDlg" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setT">
+    <header><h2 id="setT">Settings</h2><button class="tx" id="setClose">Done</button></header>
+    <p class="cap" style="margin-top:0">Speed and sound</p>
+    <div class="list">
+      <label for="wpm"><span>Character speed <b id="wpmV"></b></span><input type="range" id="wpm" min="12" max="40"></label>
+      <label for="eff"><span>Effective speed <b id="effV"></b></span><input type="range" id="eff" min="5" max="40"></label>
+      <label for="hz"><span>Tone <b id="hzV"></b></span><input type="range" id="hz" min="400" max="1000" step="10"></label>
+      <label for="vol"><span>Volume <b id="volV"></b></span><input type="range" id="vol" min="0" max="100"></label>
+    </div>
+    <p class="cap" style="margin-top:4px">Sessions</p>
+    <div class="list">
+      <label for="glen"><span>Group length <b id="glenV"></b></span><input type="range" id="glen" min="3" max="8"></label>
+      <label for="gnum"><span>Groups per session <b id="gnumV"></b></span><input type="range" id="gnum" min="5" max="25"></label>
+      <div><span class="lab">Show dot-dash pattern after answers</span><input type="checkbox" class="sw" id="pats" aria-label="Show dot-dash pattern after answers"></div>
+    </div>
+    <p class="note" style="margin:0 16px">CWops recommends keeping character speed at 25 WPM or more, so you hear each letter as one sound.</p>
+  </div>
+</div>
+
+<div class="dlg" id="dlg" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+    <h2 id="dlgT">Reset all progress?</h2>
+    <p style="margin:0">Back to lesson 2, with accuracy and session history cleared. Settings stay.</p>
+    <div class="row"><button class="pri" id="dlgYes" style="background:var(--red);color:#fff">Reset</button><button id="dlgNo">Cancel</button></div>
+  </div>
+</div>
+
+<script>
+{
+const MORSE={A:".-",B:"-...",C:"-.-.",D:"-..",E:".",F:"..-.",G:"--.",H:"....",I:"..",J:".---",K:"-.-",L:".-..",M:"--",N:"-.",O:"---",P:".--.",Q:"--.-",R:".-.",S:"...",T:"-",U:"..-",V:"...-",W:".--",X:"-..-",Y:"-.--",Z:"--..",
+"0":"-----","1":".----","2":"..---","3":"...--","4":"....-","5":".....","6":"-....","7":"--...","8":"---..","9":"----.",
+".":".-.-.-",",":"--..--","?":"..--..","/":"-..-.","=":"-...-"};
+const KOCH="KMURESNAPTLWI.JZ=FOY,VG5/Q92H38B?47C1D60X".split("");
+const KEY="morseTrainer.v1";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+/* SCHEMA must match CURRENT in migrations.js (a test checks it) */
+const SCHEMA=2;
+const def=()=>({schemaVersion:SCHEMA,level:2,stats:{},sessions:[],settings:{wpm:25,eff:12,hz:600,vol:60,glen:5,gnum:10,pats:true},updated:0});
+/* stored data is untrusted: keep only known fields, as numbers */
+const num=(v,lo,hi,dv)=>{v=Math.round(+v);return isFinite(v)?Math.max(lo,Math.min(hi,v)):dv;};
+const norm=j=>{
+  const d=def();j=j&&typeof j==="object"?j:{};
+  d.level=num(j.level,2,KOCH.length,2);d.updated=num(j.updated,0,9e15,0);
+  const st=j.settings||{},ds=d.settings;
+  for(const [k,lo,hi] of [["wpm",12,40],["eff",5,40],["hz",400,1000],["vol",0,100],["glen",3,8],["gnum",5,25]])ds[k]=num(st[k],lo,hi,ds[k]);
+  ds.pats=st.pats!==false;
+  d.schemaVersion=Number.isInteger(j.schemaVersion)?j.schemaVersion:(st.v?2:1);
+  for(const c of KOCH){const x=j.stats&&j.stats[c];if(x){const n=num(x.n,0,1e6,0);d.stats[c]={n,ok:num(x.ok,0,n,0)};}}
+  if(Array.isArray(j.sessions))d.sessions=j.sessions.slice(-60).map(x=>({d:num(x&&x.d,0,9e15,0),p:num(x&&x.p,0,100,0),lv:num(x&&x.lv,2,KOCH.length,2),up:!!(x&&x.up)}));
+  return d;
+};
+/* same steps as migrations.js, for progress kept in this browser or on claude.ai */
+const migrate=x=>{
+  if(x.schemaVersion<2){if(x.settings.wpm<25)x.settings.wpm=25;x.schemaVersion=2;}
+  return x;
+};
+let S=def();
+try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.level)S=migrate(norm(j));}catch(e){}
+
+/* storage: localStorage always; per-user db when running on claude.ai */
+/* storage: localStorage always, plus one remote store:
+   - on claude.ai: the viewer's private db document
+   - self-hosted (Docker): the server's /api/state, kept in the /data volume */
+let remote=null,saveT=0;
+const plain=()=>JSON.parse(JSON.stringify(S));
+function save(){
+  S.updated=Date.now();
+  try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+  clearTimeout(saveT);
+  saveT=setTimeout(()=>{if(remote)remote.put(plain()).catch(()=>{});},800);
+}
+function adopt(r,fresh){
+  /* r: stored state or null; fresh: true when we know nothing is stored */
+  if(r&&+r.updated>S.updated){if(!C&&!D){S=migrate(norm(JSON.parse(JSON.stringify(r))));renderAll();cUI();}}
+  else if((r||fresh)&&S.updated>((r&&+r.updated)||0))remote.put(plain()).catch(()=>{});
+}
+(async()=>{
+  try{
+    if(window.claude&&window.claude.use){
+      const [d,u]=await Promise.all([claude.use("db"),claude.use("user")]);
+      if(!d||!u)return;
+      const id=await u.id();if(!id)return;
+      const ref=d.doc("data/users/"+id+"/trainer/state");
+      remote={put:v=>ref.set(v)};
+      const snap=await ref.get();
+      adopt(snap.exists?snap.data():null,!snap.exists&&snap.metadata&&snap.metadata.fromCache===false);
+      $("saveNote").textContent="Progress is saved to your account.";
+    }else if(location.protocol.startsWith("http")){
+      const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),10000);
+      const res=await fetch("api/state",{cache:"no-store",signal:ctl.signal});clearTimeout(t);
+      if(res.status!==200&&res.status!==204)return;
+      remote={put:v=>fetch("api/state",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(v)}).then(r=>{if(!r.ok)throw r.status;})};
+      adopt(res.status===200?await res.json():null,res.status===204);
+      $("saveNote").textContent="Progress is saved on this server.";
+    }
+  }catch(e){}
+})();
+
+/* audio */
+let ac=null,master=null,sched=[],nodes=[],playEnd=0,tok=0;
+function audio(){
+  if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.connect(ac.destination);}
+  if(ac.state==="suspended")ac.resume();
+  master.gain.value=(S.settings.vol/100)**2*0.8;
+  return ac;
+}
+function timing(){
+  const c=S.settings.wpm,e=Math.min(S.settings.eff,c),u=1.2/c;
+  let cg=3*u,wg=7*u;
+  if(e<c){const ta=(60*c-37.2*e)/(c*e);cg=3*ta/19;wg=7*ta/19;}
+  return{u,cg,wg};
+}
+function stopAudio(){
+  tok++;
+  nodes.forEach(n=>{try{n.stop();}catch(e){}});nodes=[];
+  if(ac){playEnd=ac.currentTime;sched=sched.filter(s=>s.t1<=ac.currentTime);}
+}
+function play(text,onChar){
+  const a=audio();stopAudio();
+  const my=tok,{u,cg,wg}=timing(),hz=S.settings.hz,r=0.005;
+  let t=a.currentTime+0.12;const marks=[];
+  for(const ch of text.toUpperCase()){
+    if(ch===" "){t+=wg-cg;continue;}
+    const p=MORSE[ch];if(!p)continue;
+    marks.push({ch,t});
+    [...p].forEach((s,j)=>{
+      const d=s==="."?u:3*u,o=a.createOscillator(),g=a.createGain();
+      o.frequency.value=hz;o.connect(g);g.connect(master);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+r);
+      g.gain.setValueAtTime(1,t+d-r);g.gain.linearRampToValueAtTime(0,t+d);
+      o.start(t);o.stop(t+d+0.01);nodes.push(o);
+      sched.push({t0:t,t1:t+d});
+      t+=d+(j<p.length-1?u:0);
+    });
+    t+=cg;
+  }
+  playEnd=t;
+  if(sched.length>400)sched=sched.slice(-400);
+  if(onChar)marks.forEach(m=>setTimeout(()=>{if(my===tok)onChar(m.ch);},(m.t-a.currentTime)*1000));
+  kick();
+  return new Promise(res=>setTimeout(()=>res(my===tok),Math.max(0,(t-a.currentTime)*1000)));
+}
+
+/* strip-chart trace */
+const cv=$("cv"),cx=cv.getContext("2d");let raf=0;
+function size(){const b=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=b.width*d;cv.height=b.height*d;draw();}
+const ro=new ResizeObserver(size);ro.observe(cv);
+function draw(){
+  const W=cv.width,H=cv.height,d=devicePixelRatio||1,cs=getComputedStyle($("lcd"));
+  cx.clearRect(0,0,W,H);
+  const g=getComputedStyle($("gridc")).color,ax=getComputedStyle($("axisc")).color,GH=H-22*d;
+  cx.lineWidth=1;cx.strokeStyle=g;
+  for(let i=1;i<10;i++){const x=Math.round(W*i/10)+.5;cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,GH);cx.stroke();}
+  for(let i=1;i<6;i++){const y=Math.round(GH*i/6)+.5;cx.beginPath();cx.moveTo(0,y);cx.lineTo(W,y);cx.stroke();}
+  cx.strokeStyle=ax;const cy=Math.round(GH/2)+.5;cx.beginPath();cx.moveTo(0,cy);cx.lineTo(W,cy);cx.stroke();
+  for(let i=1;i<50;i++){const x=Math.round(W*i/50)+.5,l=(i%5?3:6)*d;cx.beginPath();cx.moveTo(x,cy-l);cx.lineTo(x,cy+l);cx.stroke();}
+  const now=ac?ac.currentTime:0,win=3.5,t0=now-win,lo=GH*.72,hi=GH*.28,X=t=>(t-t0)/win*W;
+  cx.strokeStyle=cs.color;cx.lineWidth=2.5*d;cx.shadowColor=cs.color;cx.shadowBlur=3*d;cx.lineJoin="miter";
+  cx.beginPath();cx.moveTo(0,lo);
+  for(const s of sched){if(s.t1<t0||s.t0>now)continue;
+    const a=Math.max(X(s.t0),0),b=X(Math.min(s.t1,now));
+    cx.lineTo(a,lo);cx.lineTo(a,hi);cx.lineTo(b,hi);if(s.t1<=now)cx.lineTo(b,lo);}
+  cx.lineTo(W,sched.some(s=>s.t0<=now&&s.t1>now)?hi:lo);cx.stroke();cx.shadowBlur=0;
+}
+function kick(){if(raf)return;const loop=()=>{draw();if(ac&&ac.currentTime<playEnd+.2)raf=requestAnimationFrame(loop);else{raf=0;draw();}};raf=requestAnimationFrame(loop);}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+function showChar(ch,pat){$("big").textContent=ch||"";$("pat").textContent=pat&&ch&&S.settings.pats?MORSE[ch].replace(/\./g,"·").replace(/-/g,"–").split("").join(" "):"";}
+
+/* lesson logic */
+const lesson=()=>KOCH.slice(0,S.level);
+const acc=ch=>{const s=S.stats[ch];return s&&s.n?s.ok/s.n:null;};
+function pick(prev){
+  const cs=lesson(),nw=cs[cs.length-1];
+  const w=cs.map(c=>{const a=acc(c);let x=1+(a===null?1:(1-a)*3);if(c===nw)x+=1.5;if(c===prev)x*=.4;return x;});
+  let r=Math.random()*w.reduce((a,b)=>a+b,0);
+  for(let i=0;i<cs.length;i++){r-=w[i];if(r<=0)return cs[i];}
+  return nw;
+}
+function group(n){let g="";for(let i=0;i<n;i++)g+=pick(g[g.length-1]);return g;}
+function stat(ch,ok){const s=S.stats[ch]||(S.stats[ch]={n:0,ok:0});s.n++;if(ok)s.ok++;if(s.n>60){s.ok=Math.round(s.ok*50/s.n);s.n=50;}}
+function align(a,b){
+  /* longest-common-subsequence match, so one missed letter doesn't fail every later one */
+  const m=a.length,n=b.length,L=[...Array(m+1)].map(()=>Array(n+1).fill(0));
+  for(let i=m-1;i>=0;i--)for(let j=n-1;j>=0;j--)L[i][j]=a[i]===b[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const ok=Array(m).fill(false);let i=0,j=0;
+  while(i<m&&j<n){if(a[i]===b[j]){ok[i]=true;i++;j++;}else if(L[i+1][j]>=L[i][j+1])i++;else j++;}
+  return ok;
+}
+
+/* copy groups */
+let C=null,sid=0;
+function cUI(){
+  const n=S.settings.gnum,d=C?C.done:0;
+  $("cCount").textContent=d+" / "+n;$("cMeter").max=n;$("cMeter").value=d;
+  $("cReplay").disabled=$("cCheck").disabled=!C||!C.cur;
+  $("cStart").textContent=C?"End session":"Start session";
+}
+function cNext(id){
+  if(!C||id!==C.id)return;
+  C.cur=group(S.settings.glen);$("cIn").value="";$("cIn").focus();showChar("");cUI();
+  play(C.cur);
+}
+function cCheck(){
+  if(!C||!C.cur)return;
+  const got=$("cIn").value.toUpperCase().replace(/\s/g,""),sent=C.cur,ok=align(sent,got);
+  ok.forEach((v,i)=>{stat(sent[i],v);C.n++;if(v)C.ok++;});
+  $("cRes").innerHTML=[...sent].map((c,i)=>`<span class="${ok[i]?"":"bad"}">${esc(c)}</span>`).join("")+
+    (got&&got!==sent?` <span class="you">you typed ${esc(got)}</span>`:"");
+  C.done++;C.cur=null;save();renderStats();cUI();
+  if(C.done>=S.settings.gnum)cFinish();else setTimeout(cNext,900,C.id);
+}
+function cFinish(){
+  const p=C.n?C.ok/C.n:0,pct=Math.round(p*100);let msg=`Session done: ${pct}% correct.`,up=false;
+  if(p>=.9&&S.level<KOCH.length){S.level++;up=true;msg+=` New character: ${KOCH[S.level-1]}. A character drill is a good way to learn it.`;}
+  else if(p>=.9)msg+=" Every character is unlocked. Raise the effective speed next.";
+  else msg+=" 90% unlocks the next character.";
+  S.sessions.push({d:Date.now(),p:pct,lv:S.level,up});if(S.sessions.length>60)S.sessions.shift();
+  C=null;save();renderAll();cUI();
+  $("cHint").textContent=msg;$("cHint").className="note hi";
+  if(up){const c=KOCH[S.level-1];$("big").textContent=c;$("pat").textContent=MORSE[c].replace(/\./g,"·").replace(/-/g,"–").split("").join(" ");play(c+" "+c+" "+c);}
+}
+$("cStart").onclick=()=>{
+  if(C){stopAudio();C=null;cUI();$("cHint").textContent="Session ended early and not counted.";$("cHint").className="note";return;}
+  C={id:++sid,done:0,n:0,ok:0,cur:null};$("cRes").textContent="";
+  $("cHint").textContent="Listening. Type the group and press Enter.";$("cHint").className="note";cNext(C.id);
+};
+$("cReplay").onclick=()=>{if(C&&C.cur){play(C.cur);$("cIn").focus();}};
+$("cCheck").onclick=cCheck;
+$("cIn").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();if(e.shiftKey)$("cReplay").click();else cCheck();}});
+
+/* character drill */
+let D=null;
+function dNext(){if(!D)return;D.cur=pick(D.last);D.t=0;showChar("");$("dRes").textContent="";play(D.cur).then(()=>{if(D&&D.cur&&!D.t)D.t=performance.now();});}
+function dKey(k){
+  if(!D||!D.cur)return;
+  const ch=k.toUpperCase();if(!MORSE[ch])return;
+  const ms=D.t?performance.now()-D.t:0,right=ch===D.cur,ok=right&&ms<=D.lim,cur=D.cur;stat(cur,ok);D.n++;if(ok)D.ok++;if(right)D.ms.push(ms);D.last=cur;D.cur=null;
+  const avg=D.ms.length?Math.round(D.ms.reduce((a,b)=>a+b,0)/D.ms.length):0;
+  $("dScore").textContent=`${D.ok} of ${D.n} right`+(avg?`, average reply ${(avg/1000).toFixed(2)} s after the tone`:"");
+  showChar(cur,true);
+  $("dRes").innerHTML=ok?esc(cur):right?`<span class="bad">${esc(cur)}</span> <span class="you">right, but ${(ms/1000).toFixed(1)} s is too slow to count</span>`:`<span class="bad">${esc(ch)}</span> <span class="you">it was ${esc(cur)}</span>`;
+  save();renderStats();
+  if(ok)setTimeout(dNext,500);else play(cur).then(live=>{if(live)setTimeout(dNext,700);});
+}
+$("dStart").onclick=()=>{D={n:0,ok:0,ms:[],lim:1500};$("dStart").disabled=true;$("dStop").disabled=false;$("dScore").textContent="Listen…";dNext();};
+$("dStop").onclick=()=>{D=null;stopAudio();$("dStart").disabled=false;$("dStop").disabled=true;};
+
+/* play text */
+$("sPlay").onclick=()=>play($("sTxt").value.replace(/\s+/g," ").trim(),c=>showChar(c,true));
+$("sStop").onclick=()=>{stopAudio();showChar("");};
+
+/* keys and tabs */
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){stopAudio();$("dlg").hidden=true;$("setDlg").hidden=true;return;}
+  if(!$("m-drill").hidden&&D&&e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/input|textarea|button/i.test(e.target.tagName)){e.preventDefault();dKey(e.key);}
+  else if(!$("m-drill").hidden&&D&&e.key.length===1&&e.target.tagName==="BUTTON"&&e.key!==" "){e.preventDefault();dKey(e.key);}
+});
+document.querySelectorAll("[role=tab]").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("[role=tab]").forEach(x=>x.setAttribute("aria-selected",x===b));
+  ["copy","drill","send"].forEach(m=>$("m-"+m).hidden=m!==b.dataset.m);
+  if(b.dataset.m!=="drill"&&D)$("dStop").click();
+  if(b.dataset.m!=="copy"&&C){stopAudio();C=null;cUI();}
+});
+
+/* settings */
+const SET=[["wpm",v=>v+" WPM"],["eff",v=>v+" WPM"],["hz",v=>v+" Hz"],["vol",v=>v+"%"],["glen",v=>v],["gnum",v=>v]];
+function applySettings(){
+  const s=S.settings;
+  $("eff").max=s.wpm;
+  SET.forEach(([k,f])=>{$(k).value=s[k];$(k+"V").textContent=f(s[k]);const L=$(k+"L");if(L&&document.activeElement!==L)L.value=k==="eff"?Math.min(s.eff,s.wpm):s[k];});
+  $("pats").checked=!!s.pats;
+  $("ro1").textContent=`${s.wpm}/${Math.min(s.eff,s.wpm)} wpm`;
+  $("ro2").textContent=s.hz+" Hz";
+  if(master)master.gain.value=(s.vol/100)**2*.8;
+}
+SET.forEach(([k])=>$(k).addEventListener("input",()=>{
+  S.settings[k]=+$(k).value;
+  if(k==="wpm"&&S.settings.eff>S.settings.wpm)S.settings.eff=S.settings.wpm;
+  applySettings();save();cUI();
+}));
+document.querySelectorAll(".dial button").forEach(b=>b.onclick=()=>{
+  const k=b.dataset.k,el=$(k),st=+(el.step||1)*(k==="vol"?5:1)*(+b.dataset.d);
+  S.settings[k]=Math.max(+el.min,Math.min(+el.max,S.settings[k]+st));
+  if(k==="wpm"&&S.settings.eff>S.settings.wpm)S.settings.eff=S.settings.wpm;
+  applySettings();save();cUI();
+});
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-current",x===b?"page":"false"));
+  $("v-practice").hidden=b.dataset.v!=="practice";$("v-progress").hidden=b.dataset.v!=="progress";
+  if(b.dataset.v==="progress"){if(D)$("dStop").click();}
+});
+$("gear").onclick=()=>{$("setDlg").hidden=false;$("setClose").focus();};
+$("setClose").onclick=()=>$("setDlg").hidden=true;
+$("setDlg").addEventListener("click",e=>{if(e.target===$("setDlg"))$("setDlg").hidden=true;});
+$("dlg").addEventListener("click",e=>{if(e.target===$("dlg"))$("dlg").hidden=true;});
+["wpm","eff","hz","vol"].forEach(k=>{
+  const L=$(k+"L"),commit=()=>{
+    const el=$(k),n=Math.round(parseFloat(L.value));
+    if(isFinite(n)){S.settings[k]=Math.max(+el.min,Math.min(k==="eff"?S.settings.wpm:+el.max,n));
+      if(k==="wpm"&&S.settings.eff>S.settings.wpm)S.settings.eff=S.settings.wpm;save();cUI();}
+    applySettings();L.value=k==="eff"?Math.min(S.settings.eff,S.settings.wpm):S.settings[k];
+  };
+  L.addEventListener("focus",()=>L.select());
+  L.addEventListener("change",commit);
+  L.addEventListener("keydown",e=>{
+    if(e.key==="Enter"){e.preventDefault();commit();L.blur();}
+    else if(e.key==="Escape"){e.stopPropagation();applySettings();L.value=S.settings[k];L.blur();}
+    else if(e.key==="ArrowUp"||e.key==="ArrowDown"){e.preventDefault();L.value=(parseFloat(L.value)||0)+(e.key==="ArrowUp"?1:-1)*(k==="hz"?10:k==="vol"?5:1);commit();}
+  });
+});
+$("pats").addEventListener("change",()=>{S.settings.pats=$("pats").checked;save();});
+
+/* render */
+function renderStats(){
+  $("bars").innerHTML=lesson().map(c=>{const a=acc(c),s=S.stats[c],pct=a===null?0:Math.round(a*100);
+    return `<div class="bar"><span class="k mono">${esc(c)}</span><span class="t"><i class="${a!==null&&a<.8?"lo":""}" style="width:${pct}%"></i></span><span class="n">${a===null?"no data":pct+"% of "+s.n}</span></div>`;}).join("");
+}
+function renderAll(){
+  applySettings();
+  $("lvl").textContent=S.level;$("lvlF").textContent=S.level;
+  $("lvlNext").textContent=S.level<KOCH.length?"Next to unlock: "+KOCH[S.level]:"All characters unlocked.";
+  $("chars").innerHTML=KOCH.map((c,i)=>`<button class="${i===S.level-1?"new":i>=S.level?"locked":""}" data-c="${esc(c)}" aria-label="Play ${esc(c)}">${esc(c)}</button>`).join("");
+  const h=S.sessions.slice(-30);
+  $("hist").innerHTML=h.map(s=>`<div class="${s.up?"up":s.p<90?"lo":""}" style="height:${Math.max(s.p,2)}%" title="${esc(new Date(s.d).toLocaleDateString())}: ${s.p}%, lesson ${s.lv}"></div>`).join("");
+  $("histTxt").textContent=h.length?`${S.sessions.length} session${S.sessions.length>1?"s":""}, last one ${h[h.length-1].p}%. Black bars unlocked a character, red ones were under 90%.`:"No sessions yet.";
+  renderStats();
+}
+$("chars").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const c=b.dataset.c;$("big").textContent=c;$("pat").textContent=MORSE[c].replace(/\./g,"·").replace(/-/g,"–").split("").join(" ");play(c);});
+$("lvUp").onclick=()=>{if(S.level<KOCH.length){S.level++;save();renderAll();}};
+$("lvDown").onclick=()=>{if(S.level>2){S.level--;save();renderAll();}};
+$("reset").onclick=()=>{$("dlg").hidden=false;$("dlgNo").focus();};
+$("dlgNo").onclick=()=>$("dlg").hidden=true;
+$("dlgYes").onclick=()=>{const st=S.settings;S=def();S.settings=st;save();renderAll();$("dlg").hidden=true;};
+
+/* export and live-reload */
+addEventListener("claude:export",e=>e.detail.setRows("#bars",lesson().map(c=>{const a=acc(c);return{"Character":c,"Morse":MORSE[c],"Accuracy":a===null?"no data":Math.round(a*100)+"%","Attempts":String((S.stats[c]||{}).n||0)};})));
+const hot=window.claude&&window.claude.hot;
+if(hot){hot.snapshot(()=>({cIn:$("cIn").value,sTxt:$("sTxt").value}));
+  hot.ready(d=>{if(d&&typeof d.sTxt==="string")$("sTxt").value=d.sTxt;if(d&&typeof d.cIn==="string")$("cIn").value=d.cIn;});}
+
+window.__morse={timing,align,MORSE,KOCH,norm,migrate,SCHEMA};
+renderAll();cUI();
+}
+</script>
+</body>
+</html>

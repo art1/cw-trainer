@@ -1,0 +1,22 @@
+services:
+  cw-trainer:
+    build: .
+    image: cw-trainer:latest
+    container_name: cw-trainer
+    ports:
+      # Only reachable from this machine. Use "8080:8080" to open it to your network
+      # (there is no login, so anyone who can reach it can change your progress).
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - cw-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  cw-data:
