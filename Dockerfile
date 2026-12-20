@@ -1,6 +1,6 @@
 # CW trainer: one page plus a tiny Node server that saves progress to /data.
 # Pinned by version and digest; Dependabot opens a PR when a new one is out.
-FROM node:24.24.0-alpine3.25@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+FROM node:26.15.1-alpine3.25@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 WORKDIR /app
 COPY server.js migrations.js ./
 COPY public/ ./public/
