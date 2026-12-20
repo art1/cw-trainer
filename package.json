@@ -1,0 +1,16 @@
+{
+  "name": "cw-trainer",
+  "version": "1.0.0",
+  "description": "Self-hosted Morse code (CW) trainer: Koch method, Farnsworth spacing, instant character recognition drill.",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "DATA_DIR=./data node server.js",
+    "test": "node --test \"test/*.test.js\"",
+    "test:unit": "node --test test/migrations.test.js test/server.test.js"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}
